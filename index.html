@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced 3D Multiscience Lab</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Poppins', sans-serif;
+    background-color: #111;
+    color: white;
+  }
+  #infoPanel {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(0,0,0,0.6);
+    padding: 15px;
+    border-radius: 10px;
+    width: 250px;
+  }
+  #infoPanel h2 {
+    margin-top: 0;
+    color: #00e676;
+  }
+  #infoPanel p {
+    font-size: 0.9rem;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<div id="infoPanel">
+  <h2>🔬 3D Multiscience Lab</h2>
+  <p>Explore interactive science zones:</p>
+  <ul>
+    <li>⚗️ Chemistry Station</li>
+    <li>⚡ Physics Station</li>
+    <li>🧬 Biology Station</li>
+    <li>🌍 Earth Science Station</li>
+  </ul>
+  <p>Click on a glowing orb to learn more!</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/examples/js/controls/OrbitControls.js"></script>
+<script>
+  let scene, camera, renderer, controls, raycaster, mouse;
+  const stations = [];
+
+  init();
+  animate();
+
+  function init() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a0a);
+
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 8);
+
+    renderer = new THREE.WebGLRenderer({antialias: true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0xffffff, 1);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+
+    const floorGeometry = new THREE.PlaneGeometry(50, 50);
+    const floorMaterial = new THREE.MeshStandardMaterial({color: 0x222222});
+    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    createStation("Chemistry", 0x00e676, -4, 1, 0);
+    createStation("Physics", 0x2979ff, 4, 1, 0);
+    createStation("Biology", 0xffeb3b, 0, 1, -4);
+    createStation("Earth", 0xff5722, 0, 1, 4);
+
+    raycaster = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+
+    window.addEventListener('resize', onWindowResize);
+    window.addEventListener('click', onMouseClick);
+  }
+
+  function createStation(name, color, x, y, z) {
+    const geometry = new THREE.SphereGeometry(0.7, 32, 32);
+    const material = new THREE.MeshStandardMaterial({
+      color: color,
+      emissive: color,
+      emissiveIntensity: 0.6,
+      metalness: 0.3,
+      roughness: 0.4
+    });
+    const sphere = new THREE.Mesh(geometry, material);
+    sphere.position.set(x, y, z);
+    sphere.userData = { name: name };
+    scene.add(sphere);
+    stations.push(sphere);
+
+    const labelDiv = document.createElement('div');
+    labelDiv.style.position = 'absolute';
+    labelDiv.style.color = '#fff';
+    labelDiv.style.fontSize = '14px';
+    labelDiv.innerHTML = name;
+    document.body.appendChild(labelDiv);
+    sphere.userData.label = labelDiv;
+  }
+
+  function onMouseClick(event) {
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(stations);
+    if (intersects.length > 0) {
+      const station = intersects[0].object.userData.name;
+      showStationInfo(station);
+    }
+  }
+
+  function showStationInfo(station) {
+    const infoPanel = document.getElementById('infoPanel');
+    let info = "";
+    switch(station) {
+      case "Chemistry":
+        info = "⚗️ Chemistry Station: Mix virtual chemicals, observe reactions, and learn about molecular structures.";
+        break;
+      case "Physics":
+        info = "⚡ Physics Station: Experiment with forces, motion, and light simulations in real time.";
+        break;
+      case "Biology":
+        info = "🧬 Biology Station: Explore cell models, DNA structures, and virtual dissections.";
+        break;
+      case "Earth":
+        info = "🌍 Earth Science Station: Study volcanoes, weather systems, and planetary layers.";
+        break;
+    }
+    infoPanel.innerHTML = `<h2>${station} Lab</h2><p>${info}</p><p>Click another orb to explore more!</p>`;
+  }
+
+  function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    stations.forEach(s => {
+      s.rotation.y += 0.01;
+      s.position.y = 1 + Math.sin(Date.now() * 0.002 + s.position.x) * 0.2;
+    });
+    controls.update();
+    renderer.render(scene, camera);
+  }
+</script>
+
+</body>
+</html>
